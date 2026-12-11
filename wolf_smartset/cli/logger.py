@@ -58,7 +58,7 @@ def main():
                 metrics.update(weather_metrics)
                 logger.info(
                     f"Weather data added: Temp={weather_metrics.get('dwd_temperature_current')}°C, "
-                    f"Wind={weather_metrics.get('dwd_wind_speed')} m/s"
+                    f"Wind={weather_metrics.get('dwd_wind_speed')} km/h"
                 )
             except Exception as e:
                 logger.error(f"Failed to fetch weather data: {e}")
@@ -100,13 +100,13 @@ def main():
             print(
                 f"Temperatur (Min/Max):         {metrics.get('dwd_temperature_min')}°C / {metrics.get('dwd_temperature_max')}°C"
             )
-            print(f"Windgeschwindigkeit:          {metrics.get('dwd_wind_speed')} m/s")
-            print(f"Windböen:                     {metrics.get('dwd_wind_gust')} m/s")
+            print(f"Windgeschwindigkeit:          {metrics.get('dwd_wind_speed')} km/h")
+            print(f"Windböen:                     {metrics.get('dwd_wind_gust')} km/h")
             print(
                 f"Niederschlag (täglich):       {metrics.get('dwd_precipitation_daily')} mm"
             )
             print(
-                f"Sonnenscheindauer:            {metrics.get('dwd_sunshine_minutes')} s"
+                f"Sonnenscheindauer:            {metrics.get('dwd_sunshine_minutes')} min"
             )
             print(f"Luftfeuchtigkeit:             {metrics.get('dwd_humidity')}%")
             print(f"Luftdruck:                    {metrics.get('dwd_pressure')} hPa")

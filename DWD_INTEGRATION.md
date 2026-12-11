@@ -68,11 +68,11 @@ Folgende Wetterdaten werden in der Datenbank gespeichert:
 | `dwd_temperature_current` | Aktuelle Temperatur | °C |
 | `dwd_temperature_min` | Tagesminimum | °C |
 | `dwd_temperature_max` | Tagesmaximum | °C |
-| `dwd_wind_speed` | Windgeschwindigkeit | m/s |
-| `dwd_wind_gust` | Maximale Windböen | m/s |
+| `dwd_wind_speed` | Windgeschwindigkeit | km/h |
+| `dwd_wind_gust` | Maximale Windböen | km/h |
 | `dwd_wind_direction` | Windrichtung | ° (0-360) |
 | `dwd_precipitation_daily` | Niederschlag (täglich) | mm |
-| `dwd_sunshine_minutes` | Sonnenscheindauer | Sekunden |
+| `dwd_sunshine_minutes` | Sonnenscheindauer | Minuten |
 | `dwd_humidity` | Relative Luftfeuchtigkeit | % |
 | `dwd_pressure` | Luftdruck | hPa |
 | `dwd_cloud_cover` | Bewölkungsgrad | % |
@@ -102,12 +102,12 @@ Weather Data (DWD):
 Station:                      G005
 Temperatur (aktuell):         3.9°C
 Temperatur (Min/Max):         3.7°C / 9.3°C
-Windgeschwindigkeit:          9.3 m/s
-Windböen:                     22.2 m/s
+Windgeschwindigkeit:          9.3 km/h
+Windböen:                     22.2 km/h
 Niederschlag (täglich):       11.6 mm
 Sonnenscheindauer:            0 s
 Luftfeuchtigkeit:             100.0%
-Luftdruck:                    97.96 hPa
+Luftdruck:                    979.6 hPa
 
 Saved as row ID: 42
 ============================================================
@@ -159,8 +159,8 @@ ORDER BY windstaerke;
 -- Sonnige vs. bewölkte Tage
 SELECT 
     CASE 
-        WHEN dwd_sunshine_minutes > 3600 THEN 'Sonnig'
-        WHEN dwd_sunshine_minutes > 1800 THEN 'Teilweise sonnig'
+        WHEN dwd_sunshine_minutes > 60 THEN 'Sonnig'
+        WHEN dwd_sunshine_minutes > 30 THEN 'Teilweise sonnig'
         ELSE 'Bewölkt'
     END as wetter,
     AVG(verbrauch_vortag) as avg_verbrauch,
@@ -169,8 +169,8 @@ FROM heating_data
 WHERE dwd_sunshine_minutes IS NOT NULL
 GROUP BY 
     CASE 
-        WHEN dwd_sunshine_minutes > 3600 THEN 'Sonnig'
-        WHEN dwd_sunshine_minutes > 1800 THEN 'Teilweise sonnig'
+        WHEN dwd_sunshine_minutes > 60 THEN 'Sonnig'
+        WHEN dwd_sunshine_minutes > 30 THEN 'Teilweise sonnig'
         ELSE 'Bewölkt'
     END;
 ```
@@ -215,7 +215,7 @@ axes[0, 0].set_title('Verbrauch vs. Temperatur')
 
 # Verbrauch vs. Windgeschwindigkeit
 axes[0, 1].scatter(df['dwd_wind_speed'], df['verbrauch_vortag'])
-axes[0, 1].set_xlabel('Windgeschwindigkeit (m/s)')
+axes[0, 1].set_xlabel('Windgeschwindigkeit (km/h)')
 axes[0, 1].set_ylabel('Verbrauch (kWh)')
 axes[0, 1].set_title('Verbrauch vs. Wind')
 

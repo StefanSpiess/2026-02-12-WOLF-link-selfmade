@@ -202,11 +202,11 @@ Falls `DWD_STATION_ID` konfiguriert ist, werden zusätzlich folgende Wetterdaten
 | Temperatur (aktuell) | Aktuelle Temperatur | °C | `dwd_temperature_current` |
 | Temperatur (Min) | Tagesminimum | °C | `dwd_temperature_min` |
 | Temperatur (Max) | Tagesmaximum | °C | `dwd_temperature_max` |
-| Windgeschwindigkeit | Durchschnittliche Windgeschwindigkeit | m/s | `dwd_wind_speed` |
-| Windböen | Maximale Windböen | m/s | `dwd_wind_gust` |
+| Windgeschwindigkeit | Durchschnittliche Windgeschwindigkeit | km/h | `dwd_wind_speed` |
+| Windböen | Maximale Windböen | km/h | `dwd_wind_gust` |
 | Windrichtung | Windrichtung | ° | `dwd_wind_direction` |
 | Niederschlag | Niederschlagsmenge (täglich) | mm | `dwd_precipitation_daily` |
-| Sonnenschein | Sonnenscheindauer | Sekunden | `dwd_sunshine_minutes` |
+| Sonnenschein | Sonnenscheindauer | Minuten | `dwd_sunshine_minutes` |
 | Luftfeuchtigkeit | Relative Luftfeuchtigkeit | % | `dwd_humidity` |
 | Luftdruck | Luftdruck | hPa | `dwd_pressure` |
 
