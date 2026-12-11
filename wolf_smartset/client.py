@@ -38,7 +38,8 @@ class InvalidCredentialsError(WolfLoginError):
 class WolfLogger:
     """Handles OAuth2 PKCE authentication and API communication with Wolf Smartset portal"""
 
-    def __init__(self, username=None, password=None, system_id=None, gateway_id=None):
+    def __init__(self, username=None, password=None, system_id=None, gateway_id=None,
+                 require_system=True):
         """
         Initialize Wolf Logger client
         
@@ -47,6 +48,8 @@ class WolfLogger:
             password: Wolf Smartset password (defaults to WOLF_PASSWORD env var)
             system_id: System ID (defaults to WOLF_SYSTEM_ID env var)
             gateway_id: Gateway ID (defaults to WOLF_GATEWAY_ID env var)
+            require_system: False allows missing IDs, e.g. to look them up
+                with get_system_list() (CLI: wolf-systems)
         """
         self.base_url = "https://www.wolf-smartset.com"
         self.username = username or os.getenv("WOLF_USERNAME")
@@ -72,9 +75,10 @@ class WolfLogger:
         # Validate credentials
         if not self.username or not self.password:
             raise ValueError("WOLF_USERNAME and WOLF_PASSWORD must be set in .env file or passed as arguments")
-        if not self.system_id or not self.gateway_id:
+        if require_system and (not self.system_id or not self.gateway_id):
             raise ValueError(
-                "WOLF_SYSTEM_ID and WOLF_GATEWAY_ID must be set in .env file or passed as arguments"
+                "WOLF_SYSTEM_ID and WOLF_GATEWAY_ID must be set in .env file or passed as "
+                "arguments. Run wolf-systems to look them up."
             )
 
         logger.info(

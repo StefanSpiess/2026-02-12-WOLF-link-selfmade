@@ -30,13 +30,15 @@ pip install -e .
 
 # Credentials konfigurieren
 cp .env.template .env
-nano .env  # Username, Password, System-ID und Gateway-ID eintragen
+nano .env  # Username und Password eintragen
+wolf-systems  # zeigt System-ID und Gateway-ID, dann in .env eintragen
 ```
 
 Nach der Installation stehen CLI-Commands zur Verfügung:
 - `wolf-logger` - Daten loggen
 - `wolf-query` - Daten abfragen
 - `wolf-export` - CSV-Export
+- `wolf-systems` - System-ID und Gateway-ID nachschlagen
 
 ### Alternative: Klassische Installation (Legacy)
 
@@ -65,7 +67,9 @@ WOLF_GATEWAY_ID=deine_gateway_id
 DWD_STATION_ID=
 ```
 
-> **Hinweis:** System-ID und Gateway-ID findest du im Wolf Smartset Portal oder in der Browser-Konsole.
+> **System-ID und Gateway-ID:** Mit Username und Passwort in der `.env` zeigt
+> `wolf-systems` alle Anlagen deines Smartset-Kontos mit beiden IDs an. Die
+> 5-stellige Nummer im Portal ist nicht die System-ID für die Schnittstelle.
 
 > **Wetterdaten:** Die DWD-Integration ist optional. Wenn `DWD_STATION_ID` nicht gesetzt ist, werden nur Heizungsdaten geloggt. Die Wetterdaten (Temperatur, Wind, Niederschlag, Sonnenschein) helfen beim Analysieren des Verbrauchsverhaltens.
 
