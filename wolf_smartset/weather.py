@@ -6,7 +6,11 @@ Fetches weather data from Deutscher Wetterdienst (German Weather Service) API.
 
 import requests
 import logging
+import time
 from datetime import datetime
+
+# The DWD app API marks missing values with this number.
+MISSING = 32767
 
 logger = logging.getLogger(__name__)
 
@@ -91,70 +95,34 @@ class DWDWeatherClient:
             days = station.get("days", [])
             today = days[0] if days else {}
 
-            # Extract hourly forecast data (current values)
+            # Hourly series: values[i] belongs to start + i * timeStep (both in ms).
+            # The first value is the start of the series, not "now".
             forecast1 = station.get("forecast1", {})
+            index = self._current_index(forecast1)
 
-            # Temperature values are in 1/10 degrees Celsius (need to divide by 10)
-            # Wind speed in m/s * 10, precipitation in mm * 10, etc.
-
+            # Units of the DWD app API (github.com/bundesAPI/dwd-api, found by
+            # trial and error there): temperature 0.1 °C, humidity 0.1 %,
+            # surfacePressure 0.1 hPa, precipitation 0.1 mm/d, sunshine 0.1 min/d.
+            # Wind is not documented; 0.1 km/h matches what the DWD app shows.
             metrics = {
                 "dwd_timestamp": datetime.now().isoformat(),
                 "dwd_station_id": station_key,
                 "dwd_station_name": station_key,  # API doesn't provide station name here
                 # Daily values from 'days' array (today)
-                "dwd_temperature_min": (
-                    self._safe_float(today.get("temperatureMin")) / 10.0
-                    if today.get("temperatureMin") is not None
-                    else None
+                "dwd_temperature_min": self._scaled(today.get("temperatureMin"), 10),
+                "dwd_temperature_max": self._scaled(today.get("temperatureMax"), 10),
+                "dwd_wind_speed": self._scaled(today.get("windSpeed"), 10),  # km/h
+                "dwd_wind_gust": self._scaled(today.get("windGust"), 10),  # km/h
+                "dwd_wind_direction": self._safe_int(self._valid(today.get("windDirection"))),
+                "dwd_precipitation_daily": self._scaled(today.get("precipitation"), 10),
+                "dwd_sunshine_minutes": self._minutes(today.get("sunshine")),
+                # Values for the current hour of the series
+                "dwd_temperature_current": self._scaled(
+                    self._at(forecast1.get("temperature"), index), 10
                 ),
-                "dwd_temperature_max": (
-                    self._safe_float(today.get("temperatureMax")) / 10.0
-                    if today.get("temperatureMax") is not None
-                    else None
-                ),
-                "dwd_wind_speed": (
-                    self._safe_float(today.get("windSpeed")) / 10.0
-                    if today.get("windSpeed") is not None
-                    else None
-                ),
-                "dwd_wind_gust": (
-                    self._safe_float(today.get("windGust")) / 10.0
-                    if today.get("windGust") is not None
-                    else None
-                ),
-                "dwd_wind_direction": self._safe_int(today.get("windDirection")),
-                "dwd_precipitation_daily": (
-                    self._safe_float(today.get("precipitation")) / 10.0
-                    if today.get("precipitation") is not None
-                    else None
-                ),
-                "dwd_sunshine_minutes": self._safe_int(
-                    today.get("sunshine")
-                ),  # sunshine duration in seconds
-                # Current hour temperature (first value in forecast)
-                "dwd_temperature_current": (
-                    self._safe_float(forecast1.get("temperature", [None])[0]) / 10.0
-                    if forecast1.get("temperature")
-                    and len(forecast1.get("temperature", [])) > 0
-                    and forecast1.get("temperature")[0] is not None
-                    else None
-                ),
-                # Current hour humidity (first value)
-                "dwd_humidity": (
-                    self._safe_float(forecast1.get("humidity", [None])[0]) / 10.0
-                    if forecast1.get("humidity")
-                    and len(forecast1.get("humidity", [])) > 0
-                    and forecast1.get("humidity")[0] is not None
-                    else None
-                ),
-                # Current hour pressure (first value in Pa, convert to hPa)
-                "dwd_pressure": (
-                    self._safe_float(forecast1.get("surfacePressure", [None])[0])
-                    / 100.0
-                    if forecast1.get("surfacePressure")
-                    and len(forecast1.get("surfacePressure", [])) > 0
-                    and forecast1.get("surfacePressure")[0] is not None
-                    else None
+                "dwd_humidity": self._scaled(self._at(forecast1.get("humidity"), index), 10),
+                "dwd_pressure": self._scaled(
+                    self._at(forecast1.get("surfacePressure"), index), 10
                 ),
                 # Cloud cover from daily data
                 "dwd_cloud_cover": None,  # Not directly available in this endpoint
@@ -165,7 +133,7 @@ class DWDWeatherClient:
             )
             logger.debug(
                 f"Temperature: {metrics['dwd_temperature_current']}°C (min: {metrics['dwd_temperature_min']}, max: {metrics['dwd_temperature_max']}), "
-                f"Wind: {metrics['dwd_wind_speed']} m/s, "
+                f"Wind: {metrics['dwd_wind_speed']} km/h, "
                 f"Precipitation: {metrics['dwd_precipitation_daily']} mm"
             )
 
@@ -187,6 +155,45 @@ class DWDWeatherClient:
         """
         station_data = self.get_station_data(station_id)
         return self.extract_weather_metrics(station_data)
+
+    @staticmethod
+    def _current_index(series, now_ms=None):
+        """Index of the value for the current hour in an hourly series, or None"""
+        start = series.get("start")
+        step = series.get("timeStep")
+        if not start or not step:
+            return None
+        if now_ms is None:
+            now_ms = time.time() * 1000
+        index = int((now_ms - start) // step)
+        return index if index >= 0 else None
+
+    @staticmethod
+    def _at(values, index):
+        """values[index] if it exists, else None"""
+        if not values or index is None or index >= len(values):
+            return None
+        return values[index]
+
+    @classmethod
+    def _valid(cls, value):
+        """None for missing values (None or the DWD marker 32767)"""
+        number = cls._safe_float(value)
+        if number is None or number == MISSING:
+            return None
+        return value
+
+    @classmethod
+    def _scaled(cls, value, divisor):
+        """value / divisor as float, None if missing"""
+        number = cls._safe_float(cls._valid(value))
+        return None if number is None else round(number / divisor, 2)
+
+    @classmethod
+    def _minutes(cls, value):
+        """Sunshine in 0.1 min to whole minutes, None if missing"""
+        number = cls._safe_float(cls._valid(value))
+        return None if number is None else int(round(number / 10))
 
     @staticmethod
     def _safe_float(value):
