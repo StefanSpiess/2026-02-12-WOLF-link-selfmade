@@ -50,6 +50,7 @@ Repository = "https://github.com/stefanspiess/wolf-smartset-logger"
 wolf-logger = "wolf_smartset.cli.logger:main"
 wolf-query = "wolf_smartset.cli.query:main"
 wolf-export = "wolf_smartset.cli.export:main"
+wolf-systems = "wolf_smartset.cli.systems:main"
 
 [tool.setuptools]
 packages = ["wolf_smartset", "wolf_smartset.cli"]
