@@ -34,6 +34,7 @@ from wolf_smartset.client import (
     WolfLoginError,
     MaintenanceError,
     InvalidCredentialsError,
+    TermsOfUseError,
 )
 from wolf_smartset.weather import DWDWeatherClient
 from wolf_smartset import database
@@ -46,6 +47,7 @@ __all__ = [
     "WolfLoginError",
     "MaintenanceError",
     "InvalidCredentialsError",
+    "TermsOfUseError",
     # Database module
     "database",
     # Version
