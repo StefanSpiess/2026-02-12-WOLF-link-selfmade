@@ -9,7 +9,13 @@ import logging
 import requests
 from dotenv import load_dotenv
 
-from wolf_smartset.client import WolfLogger, WolfLoginError, MaintenanceError, InvalidCredentialsError
+from wolf_smartset.client import (
+    WolfLogger,
+    WolfLoginError,
+    MaintenanceError,
+    InvalidCredentialsError,
+    TermsOfUseError,
+)
 from wolf_smartset.weather import DWDWeatherClient
 from wolf_smartset import database
 
@@ -136,6 +142,17 @@ def main():
         print("  - WOLF_PASSWORD")
         print("\nStellen Sie sicher, dass Sie sich mit diesen Daten")
         print("im Browser bei Wolf Smartset einloggen können:")
+        print("  https://www.wolf-smartset.com")
+        print("=" * 60)
+        sys.exit(1)
+
+    except TermsOfUseError as e:
+        print("\n" + "=" * 60)
+        print("📜 NEUE NUTZUNGSBEDINGUNGEN")
+        print("=" * 60)
+        print(f"\n{e}")
+        print("\nDer Logger stimmt Bedingungen absichtlich nicht automatisch zu.")
+        print("Einmal im Browser einloggen und zustimmen, danach läuft er wieder:")
         print("  https://www.wolf-smartset.com")
         print("=" * 60)
         sys.exit(1)

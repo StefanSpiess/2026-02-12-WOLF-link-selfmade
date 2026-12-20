@@ -320,7 +320,7 @@ Das Script gibt verschiedene Exit Codes zurück, die für Cronjobs nützlich sin
 | Exit Code | Bedeutung | Beschreibung | Retry? |
 |-----------|-----------|--------------|--------|
 | `0` | Erfolg | Daten erfolgreich geloggt | - |
-| `1` | Fehler | Login-Fehler, falsche Credentials | Nein |
+| `1` | Fehler | Login-Fehler, falsche Credentials, neue Nutzungsbedingungen | Nein |
 | `2` | Temporär | Portal-Wartung, Verbindungsfehler | Ja |
 | `130` | Abbruch | Benutzer-Abbruch (Ctrl+C) | - |
 
@@ -368,6 +368,16 @@ Das Wolf Portal ist nicht erreichbar.
 → Internetverbindung prüfen  
 → https://www.wolf-smartset.com im Browser testen  
 → Später erneut versuchen (Exit Code `2`)
+
+**Neue Nutzungsbedingungen**
+→ Wolf leitet nach dem Login auf `AcceptTermsOfUse` um (so z. B. seit Dezember 2026):
+```
+📜 NEUE NUTZUNGSBEDINGUNGEN
+Wolf verlangt Zustimmung zu neuen Nutzungsbedingungen. ...
+```
+→ Einmal auf https://www.wolf-smartset.com einloggen und zustimmen  
+→ Der Logger stimmt absichtlich **nicht** automatisch zu (Exit Code `1`)  
+→ Nicht im Minutentakt neu probieren, sonst sperrt Wolf die IP
 
 **Login fehlgeschlagen**
 → Bei falschen Zugangsdaten:

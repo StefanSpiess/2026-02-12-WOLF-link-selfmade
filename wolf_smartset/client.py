@@ -35,6 +35,29 @@ class InvalidCredentialsError(WolfLoginError):
     pass
 
 
+class TermsOfUseError(WolfLoginError):
+    """Wolf requires the user to accept new terms of use in the browser.
+
+    The client never accepts terms on the user's behalf.
+    """
+
+    def __init__(self, message=None):
+        super().__init__(
+            message
+            or "Wolf verlangt Zustimmung zu neuen Nutzungsbedingungen. Bitte auf "
+            "https://www.wolf-smartset.com einloggen und den Bedingungen zustimmen."
+        )
+
+
+# Path fragment Wolf redirects to when new terms of use must be accepted
+TERMS_OF_USE_MARKER = "/account/accepttermsofuse"
+
+
+def _is_terms_of_use_url(url):
+    """True if the URL points to Wolf's AcceptTermsOfUse page"""
+    return bool(url) and TERMS_OF_USE_MARKER in urlparse(url).path.lower()
+
+
 class WolfLogger:
     """Handles OAuth2 PKCE authentication and API communication with Wolf Smartset portal"""
 
@@ -180,6 +203,11 @@ class WolfLogger:
         # Check for successful login (302 redirect)
         if response.status_code == 302:
             location = response.headers.get("Location")
+            if not location:
+                raise WolfLoginError("Login redirect without Location header")
+            if _is_terms_of_use_url(location):
+                logger.error("Wolf requires acceptance of new terms of use")
+                raise TermsOfUseError()
             logger.info(f"Login successful, redirecting to: {location[:50]}...")
             return location
         elif response.status_code == 200:
@@ -241,6 +269,14 @@ class WolfLogger:
 
         response = self.session.get(location, allow_redirects=False)
 
+        # Wolf may also send the terms page one hop later
+        if _is_terms_of_use_url(response.url) or (
+            response.status_code == 302
+            and _is_terms_of_use_url(response.headers.get("Location"))
+        ):
+            logger.error("Wolf requires acceptance of new terms of use")
+            raise TermsOfUseError()
+
         if response.status_code != 302:
             logger.error(f"Expected 302 redirect, got {response.status_code}")
             raise WolfLoginError(
@@ -248,7 +284,7 @@ class WolfLogger:
             )
 
         # Get final redirect location (signin-callback.html with code)
-        final_location = response.headers.get("Location")
+        final_location = response.headers.get("Location") or ""
         logger.debug(f"Final redirect: {final_location[:100]}...")
 
         # Parse authorization code from URL
